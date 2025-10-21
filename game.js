@@ -37,10 +37,29 @@ class Snake {
 
         // Nová pozice hlavy
         const head = this.body[0];
-        const newHead = {
+        let newHead = {
             x: head.x + this.direction.x,
             y: head.y + this.direction.y
         };
+
+        // Wraparound - had může procházet přes okraj mapy
+        // Pokud had překročí pravý okraj, objeví se zleva
+        if (newHead.x >= GRID_SIZE) {
+            newHead.x = 0;
+        }
+        // Pokud had překročí levý okraj, objeví se zprava
+        else if (newHead.x < 0) {
+            newHead.x = GRID_SIZE - 1;
+        }
+
+        // Pokud had překročí dolní okraj, objeví se nahoře
+        if (newHead.y >= GRID_SIZE) {
+            newHead.y = 0;
+        }
+        // Pokud had překročí horní okraj, objeví se dole
+        else if (newHead.y < 0) {
+            newHead.y = GRID_SIZE - 1;
+        }
 
         // Přidáme novou hlavu
         this.body.unshift(newHead);
@@ -220,12 +239,6 @@ class Game {
         if (this.isPaused || this.isGameOver) return;
 
         this.snake.move();
-
-        // Kontrola kolize se zdí
-        if (this.snake.checkWallCollision()) {
-            this.gameOver();
-            return;
-        }
 
         // Kontrola kolize se sebou
         if (this.snake.checkSelfCollision()) {
