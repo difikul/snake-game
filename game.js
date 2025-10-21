@@ -13,23 +13,35 @@ const DIRECTIONS = {
 
 // Třída Had
 class Snake {
-    constructor() {
+    constructor(startX, startY, startDirection, color) {
+        this.startX = startX;
+        this.startY = startY;
+        this.startDirection = startDirection;
+        this.color = color;
+        this.headColor = color.head;
+        this.bodyColor = color.body;
         this.reset();
     }
 
     reset() {
-        // Začínáme uprostřed
-        const startX = Math.floor(GRID_SIZE / 2);
-        const startY = Math.floor(GRID_SIZE / 2);
+        // Začínáme na zadané pozici
+        const startX = this.startX || Math.floor(GRID_SIZE / 2);
+        const startY = this.startY || Math.floor(GRID_SIZE / 2);
+        const direction = this.startDirection || DIRECTIONS.RIGHT;
 
-        this.body = [
-            { x: startX, y: startY },
-            { x: startX - 1, y: startY },
-            { x: startX - 2, y: startY }
-        ];
-        this.direction = DIRECTIONS.RIGHT;
-        this.nextDirection = DIRECTIONS.RIGHT;
+        // Vytvoříme tělo podle směru
+        this.body = [];
+        for (let i = 0; i < 3; i++) {
+            this.body.push({
+                x: startX - (direction.x * i),
+                y: startY - (direction.y * i)
+            });
+        }
+
+        this.direction = direction;
+        this.nextDirection = direction;
         this.growing = false;
+        this.alive = true;
     }
 
     move() {
@@ -141,9 +153,23 @@ class Game {
     constructor() {
         this.canvas = document.getElementById('gameCanvas');
         this.ctx = this.canvas.getContext('2d');
-        this.snake = new Snake();
+
+        // Barvy pro hady
+        this.player1Color = {
+            head: { start: '#4CAF50', end: '#45a049' },
+            body: { start: '#2E7D32', end: '#1B5E20' }
+        };
+        this.player2Color = {
+            head: { start: '#2196F3', end: '#1976D2' },
+            body: { start: '#1565C0', end: '#0D47A1' }
+        };
+
+        this.isMultiplayer = false;
+        this.snake = null;
+        this.snake2 = null;
         this.food = new Food();
         this.score = 0;
+        this.score2 = 0;
         this.highScore = this.loadHighScore();
         this.gameLoop = null;
         this.isPaused = false;
@@ -158,9 +184,11 @@ class Game {
         // Ovládání klávesnicí
         document.addEventListener('keydown', (e) => this.handleKeyPress(e));
 
-        // Tlačítka
-        document.getElementById('startBtn').addEventListener('click', () => this.start());
+        // Tlačítka výběru módu
+        document.getElementById('singlePlayerBtn').addEventListener('click', () => this.startSinglePlayer());
+        document.getElementById('multiPlayerBtn').addEventListener('click', () => this.startMultiPlayer());
         document.getElementById('restartBtn').addEventListener('click', () => this.restart());
+        document.getElementById('menuBtn').addEventListener('click', () => this.backToMenu());
     }
 
     handleKeyPress(e) {
@@ -171,44 +199,145 @@ class Game {
             e.preventDefault();
         }
 
-        switch(e.key.toLowerCase()) {
-            case 'arrowup':
-            case 'w':
-                this.snake.changeDirection(DIRECTIONS.UP);
-                break;
-            case 'arrowdown':
-            case 's':
-                this.snake.changeDirection(DIRECTIONS.DOWN);
-                break;
-            case 'arrowleft':
-            case 'a':
-                this.snake.changeDirection(DIRECTIONS.LEFT);
-                break;
-            case 'arrowright':
-            case 'd':
-                this.snake.changeDirection(DIRECTIONS.RIGHT);
-                break;
-            case ' ':
-                this.togglePause();
-                break;
+        const key = e.key.toLowerCase();
+
+        // Pauza
+        if (key === ' ') {
+            this.togglePause();
+            return;
         }
+
+        if (this.isMultiplayer) {
+            // Hráč 1: WASD
+            if (key === 'w' && this.snake && this.snake.alive) {
+                this.snake.changeDirection(DIRECTIONS.UP);
+            } else if (key === 's' && this.snake && this.snake.alive) {
+                this.snake.changeDirection(DIRECTIONS.DOWN);
+            } else if (key === 'a' && this.snake && this.snake.alive) {
+                this.snake.changeDirection(DIRECTIONS.LEFT);
+            } else if (key === 'd' && this.snake && this.snake.alive) {
+                this.snake.changeDirection(DIRECTIONS.RIGHT);
+            }
+
+            // Hráč 2: Šipky
+            if (key === 'arrowup' && this.snake2 && this.snake2.alive) {
+                this.snake2.changeDirection(DIRECTIONS.UP);
+            } else if (key === 'arrowdown' && this.snake2 && this.snake2.alive) {
+                this.snake2.changeDirection(DIRECTIONS.DOWN);
+            } else if (key === 'arrowleft' && this.snake2 && this.snake2.alive) {
+                this.snake2.changeDirection(DIRECTIONS.LEFT);
+            } else if (key === 'arrowright' && this.snake2 && this.snake2.alive) {
+                this.snake2.changeDirection(DIRECTIONS.RIGHT);
+            }
+        } else {
+            // Single player: šipky nebo WASD
+            switch(key) {
+                case 'arrowup':
+                case 'w':
+                    this.snake.changeDirection(DIRECTIONS.UP);
+                    break;
+                case 'arrowdown':
+                case 's':
+                    this.snake.changeDirection(DIRECTIONS.DOWN);
+                    break;
+                case 'arrowleft':
+                case 'a':
+                    this.snake.changeDirection(DIRECTIONS.LEFT);
+                    break;
+                case 'arrowright':
+                case 'd':
+                    this.snake.changeDirection(DIRECTIONS.RIGHT);
+                    break;
+            }
+        }
+    }
+
+    startSinglePlayer() {
+        this.isMultiplayer = false;
+        this.snake = new Snake(
+            Math.floor(GRID_SIZE / 2),
+            Math.floor(GRID_SIZE / 2),
+            DIRECTIONS.RIGHT,
+            this.player1Color
+        );
+        this.snake2 = null;
+        this.score = 0;
+        this.score2 = 0;
+
+        // UI změny
+        document.getElementById('singlePlayerInfo').classList.remove('hidden');
+        document.getElementById('multiPlayerInfo').classList.add('hidden');
+        document.getElementById('singlePlayerControls').classList.remove('hidden');
+        document.getElementById('multiPlayerControls').classList.add('hidden');
+
+        this.start();
+    }
+
+    startMultiPlayer() {
+        this.isMultiplayer = true;
+
+        // Hráč 1 začíná vlevo
+        this.snake = new Snake(
+            5,
+            Math.floor(GRID_SIZE / 2),
+            DIRECTIONS.RIGHT,
+            this.player1Color
+        );
+
+        // Hráč 2 začíná vpravo
+        this.snake2 = new Snake(
+            GRID_SIZE - 6,
+            Math.floor(GRID_SIZE / 2),
+            DIRECTIONS.LEFT,
+            this.player2Color
+        );
+
+        this.score = 0;
+        this.score2 = 0;
+
+        // UI změny
+        document.getElementById('singlePlayerInfo').classList.add('hidden');
+        document.getElementById('multiPlayerInfo').classList.remove('hidden');
+        document.getElementById('singlePlayerControls').classList.add('hidden');
+        document.getElementById('multiPlayerControls').classList.remove('hidden');
+
+        this.start();
     }
 
     start() {
         document.getElementById('startScreen').classList.add('hidden');
         this.isStarted = true;
+        this.food.spawn(this.getAllSnakeBodies());
         this.run();
     }
 
     restart() {
-        this.snake.reset();
-        this.food.spawn(this.snake.body);
-        this.score = 0;
+        if (this.isMultiplayer) {
+            this.startMultiPlayer();
+        } else {
+            this.startSinglePlayer();
+        }
         this.isGameOver = false;
         this.isPaused = false;
-        this.updateScore();
         document.getElementById('gameOverScreen').classList.add('hidden');
-        this.run();
+    }
+
+    backToMenu() {
+        this.isStarted = false;
+        this.isGameOver = false;
+        this.isPaused = false;
+        document.getElementById('gameOverScreen').classList.add('hidden');
+        document.getElementById('startScreen').classList.remove('hidden');
+        if (this.gameLoop) {
+            clearInterval(this.gameLoop);
+        }
+    }
+
+    getAllSnakeBodies() {
+        let bodies = [];
+        if (this.snake) bodies = bodies.concat(this.snake.body);
+        if (this.snake2) bodies = bodies.concat(this.snake2.body);
+        return bodies;
     }
 
     togglePause() {
@@ -238,21 +367,103 @@ class Game {
     update() {
         if (this.isPaused || this.isGameOver) return;
 
-        this.snake.move();
+        // Pohyb hadů
+        if (this.snake && this.snake.alive) {
+            this.snake.move();
+        }
+        if (this.snake2 && this.snake2.alive) {
+            this.snake2.move();
+        }
+
+        // Kontrola kolizí
+        if (this.isMultiplayer) {
+            this.checkMultiplayerCollisions();
+        } else {
+            this.checkSinglePlayerCollisions();
+        }
+
+        // Kontrola jídla
+        this.checkFoodCollision();
+
+        // Kontrola konce hry
+        if (this.isMultiplayer) {
+            // V multiplayer končí hra, když oba hráči jsou mrtví
+            if ((!this.snake || !this.snake.alive) && (!this.snake2 || !this.snake2.alive)) {
+                this.gameOver();
+            }
+        }
+    }
+
+    checkSinglePlayerCollisions() {
+        if (!this.snake || !this.snake.alive) return;
 
         // Kontrola kolize se sebou
         if (this.snake.checkSelfCollision()) {
+            this.snake.alive = false;
             this.gameOver();
-            return;
+        }
+    }
+
+    checkMultiplayerCollisions() {
+        // Kontrola kolize hráče 1
+        if (this.snake && this.snake.alive) {
+            // Kolize se sebou
+            if (this.snake.checkSelfCollision()) {
+                this.snake.alive = false;
+            }
+
+            // Kolize s hráčem 2
+            if (this.snake2 && this.checkCollisionWithSnake(this.snake, this.snake2)) {
+                this.snake.alive = false;
+            }
         }
 
-        // Kontrola, jestli had snědl jídlo
-        const head = this.snake.getHead();
-        if (head.x === this.food.position.x && head.y === this.food.position.y) {
-            this.snake.grow();
-            this.food.spawn(this.snake.body);
-            this.score += 10;
-            this.updateScore();
+        // Kontrola kolize hráče 2
+        if (this.snake2 && this.snake2.alive) {
+            // Kolize se sebou
+            if (this.snake2.checkSelfCollision()) {
+                this.snake2.alive = false;
+            }
+
+            // Kolize s hráčem 1
+            if (this.snake && this.checkCollisionWithSnake(this.snake2, this.snake)) {
+                this.snake2.alive = false;
+            }
+        }
+    }
+
+    checkCollisionWithSnake(snake1, snake2) {
+        const head = snake1.getHead();
+        // Kontrola kolize hlavy snake1 s tělem snake2
+        for (let i = 0; i < snake2.body.length; i++) {
+            if (head.x === snake2.body[i].x && head.y === snake2.body[i].y) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    checkFoodCollision() {
+        // Kontrola pro hráče 1
+        if (this.snake && this.snake.alive) {
+            const head = this.snake.getHead();
+            if (head.x === this.food.position.x && head.y === this.food.position.y) {
+                this.snake.grow();
+                this.score += 10;
+                this.food.spawn(this.getAllSnakeBodies());
+                this.updateScore();
+            }
+        }
+
+        // Kontrola pro hráče 2
+        if (this.snake2 && this.snake2.alive) {
+            const head = this.snake2.getHead();
+            if (head.x === this.food.position.x && head.y === this.food.position.y) {
+                this.snake2.grow();
+                this.score2 += 10;
+                this.food.spawn(this.getAllSnakeBodies());
+                this.updateScore();
+            }
         }
     }
 
@@ -267,8 +478,13 @@ class Game {
         // Kreslení jídla
         this.drawFood();
 
-        // Kreslení hada
-        this.drawSnake();
+        // Kreslení hadů
+        if (this.snake) {
+            this.drawSnake(this.snake);
+        }
+        if (this.snake2) {
+            this.drawSnake(this.snake2);
+        }
     }
 
     drawGrid() {
@@ -290,8 +506,13 @@ class Game {
         }
     }
 
-    drawSnake() {
-        this.snake.body.forEach((segment, index) => {
+    drawSnake(snake) {
+        if (!snake) return;
+
+        // Pokud je had mrtvý, nakreslíme ho šedě
+        const isAlive = snake.alive;
+
+        snake.body.forEach((segment, index) => {
             // Gradient pro tělo
             const gradient = this.ctx.createLinearGradient(
                 segment.x * TILE_SIZE,
@@ -300,14 +521,18 @@ class Game {
                 segment.y * TILE_SIZE + TILE_SIZE
             );
 
-            if (index === 0) {
-                // Hlava - světlejší zelená
-                gradient.addColorStop(0, '#4CAF50');
-                gradient.addColorStop(1, '#45a049');
+            if (!isAlive) {
+                // Mrtvý had - šedý
+                gradient.addColorStop(0, '#666');
+                gradient.addColorStop(1, '#444');
+            } else if (index === 0) {
+                // Hlava - použijeme barvy z konstruktoru
+                gradient.addColorStop(0, snake.headColor.start);
+                gradient.addColorStop(1, snake.headColor.end);
             } else {
-                // Tělo - tmavší zelená
-                gradient.addColorStop(0, '#2E7D32');
-                gradient.addColorStop(1, '#1B5E20');
+                // Tělo - použijeme barvy z konstruktoru
+                gradient.addColorStop(0, snake.bodyColor.start);
+                gradient.addColorStop(1, snake.bodyColor.end);
             }
 
             this.ctx.fillStyle = gradient;
@@ -318,23 +543,23 @@ class Game {
                 TILE_SIZE - 2
             );
 
-            // Oči na hlavě
-            if (index === 0) {
+            // Oči na hlavě (pouze pokud je živý)
+            if (index === 0 && isAlive) {
                 this.ctx.fillStyle = '#fff';
                 const eyeSize = 3;
                 const eyeOffset = 6;
 
                 // Oči v závislosti na směru
-                if (this.snake.direction === DIRECTIONS.RIGHT) {
+                if (snake.direction === DIRECTIONS.RIGHT) {
                     this.ctx.fillRect(segment.x * TILE_SIZE + eyeOffset, segment.y * TILE_SIZE + 5, eyeSize, eyeSize);
                     this.ctx.fillRect(segment.x * TILE_SIZE + eyeOffset, segment.y * TILE_SIZE + 12, eyeSize, eyeSize);
-                } else if (this.snake.direction === DIRECTIONS.LEFT) {
+                } else if (snake.direction === DIRECTIONS.LEFT) {
                     this.ctx.fillRect(segment.x * TILE_SIZE + TILE_SIZE - eyeOffset - eyeSize, segment.y * TILE_SIZE + 5, eyeSize, eyeSize);
                     this.ctx.fillRect(segment.x * TILE_SIZE + TILE_SIZE - eyeOffset - eyeSize, segment.y * TILE_SIZE + 12, eyeSize, eyeSize);
-                } else if (this.snake.direction === DIRECTIONS.UP) {
+                } else if (snake.direction === DIRECTIONS.UP) {
                     this.ctx.fillRect(segment.x * TILE_SIZE + 5, segment.y * TILE_SIZE + TILE_SIZE - eyeOffset - eyeSize, eyeSize, eyeSize);
                     this.ctx.fillRect(segment.x * TILE_SIZE + 12, segment.y * TILE_SIZE + TILE_SIZE - eyeOffset - eyeSize, eyeSize, eyeSize);
-                } else if (this.snake.direction === DIRECTIONS.DOWN) {
+                } else if (snake.direction === DIRECTIONS.DOWN) {
                     this.ctx.fillRect(segment.x * TILE_SIZE + 5, segment.y * TILE_SIZE + eyeOffset, eyeSize, eyeSize);
                     this.ctx.fillRect(segment.x * TILE_SIZE + 12, segment.y * TILE_SIZE + eyeOffset, eyeSize, eyeSize);
                 }
@@ -380,23 +605,49 @@ class Game {
     }
 
     updateScore() {
-        document.getElementById('score').textContent = this.score;
-        document.getElementById('highScore').textContent = this.highScore;
+        if (this.isMultiplayer) {
+            document.getElementById('player1Score').textContent = this.score;
+            document.getElementById('player2Score').textContent = this.score2;
+        } else {
+            document.getElementById('score').textContent = this.score;
+            document.getElementById('highScore').textContent = this.highScore;
+        }
     }
 
     gameOver() {
         this.isGameOver = true;
         clearInterval(this.gameLoop);
 
-        // Aktualizace high score
-        if (this.score > this.highScore) {
-            this.highScore = this.score;
-            this.saveHighScore();
-            this.updateScore();
+        const gameOverMessage = document.getElementById('gameOverMessage');
+        const winnerMessage = document.getElementById('winnerMessage');
+
+        if (this.isMultiplayer) {
+            // Určení vítěze
+            gameOverMessage.classList.add('hidden');
+            winnerMessage.classList.remove('hidden');
+
+            if (this.score > this.score2) {
+                winnerMessage.textContent = '🟢 Hráč 1 vyhrává! Skóre: ' + this.score + ' vs ' + this.score2;
+            } else if (this.score2 > this.score) {
+                winnerMessage.textContent = '🔵 Hráč 2 vyhrává! Skóre: ' + this.score2 + ' vs ' + this.score;
+            } else {
+                winnerMessage.textContent = '🤝 Remíza! Skóre: ' + this.score;
+            }
+        } else {
+            // Single player
+            gameOverMessage.classList.remove('hidden');
+            winnerMessage.classList.add('hidden');
+            document.getElementById('finalScore').textContent = this.score;
+
+            // Aktualizace high score
+            if (this.score > this.highScore) {
+                this.highScore = this.score;
+                this.saveHighScore();
+                this.updateScore();
+            }
         }
 
         // Zobrazení game over obrazovky
-        document.getElementById('finalScore').textContent = this.score;
         document.getElementById('gameOverScreen').classList.remove('hidden');
     }
 

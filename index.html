@@ -10,7 +10,7 @@
     <div class="container">
         <h1>Hra Had</h1>
 
-        <div class="game-info">
+        <div class="game-info" id="singlePlayerInfo">
             <div class="score-container">
                 <span class="label">Skóre:</span>
                 <span id="score" class="score">0</span>
@@ -21,28 +21,61 @@
             </div>
         </div>
 
+        <div class="game-info multiplayer-info hidden" id="multiPlayerInfo">
+            <div class="player-score">
+                <div class="player-header player1-color">
+                    <span class="player-icon">🟢</span>
+                    <span class="player-name">Hráč 1</span>
+                </div>
+                <div class="score-display">
+                    <span class="label">Skóre:</span>
+                    <span id="player1Score" class="score">0</span>
+                </div>
+            </div>
+            <div class="player-score">
+                <div class="player-header player2-color">
+                    <span class="player-icon">🔵</span>
+                    <span class="player-name">Hráč 2</span>
+                </div>
+                <div class="score-display">
+                    <span class="label">Skóre:</span>
+                    <span id="player2Score" class="score">0</span>
+                </div>
+            </div>
+        </div>
+
         <div class="game-wrapper">
             <canvas id="gameCanvas" width="400" height="400"></canvas>
 
             <div id="gameOverScreen" class="overlay hidden">
                 <div class="overlay-content">
                     <h2>Konec hry!</h2>
-                    <p>Vaše skóre: <span id="finalScore">0</span></p>
+                    <p id="gameOverMessage">Vaše skóre: <span id="finalScore">0</span></p>
+                    <p id="winnerMessage" class="winner-text hidden"></p>
                     <button id="restartBtn" class="btn">Hrát znovu</button>
+                    <button id="menuBtn" class="btn btn-secondary">Hlavní menu</button>
                 </div>
             </div>
 
             <div id="startScreen" class="overlay">
                 <div class="overlay-content">
                     <h2>Hra Had</h2>
-                    <p>Použijte šipky nebo WASD pro ovládání</p>
-                    <p>Sbírejte jídlo a rostěte!</p>
-                    <button id="startBtn" class="btn">Start</button>
+                    <p>Vyberte režim hry:</p>
+                    <div class="mode-buttons">
+                        <button id="singlePlayerBtn" class="btn mode-btn">
+                            <span class="mode-icon">👤</span>
+                            <span>Jeden hráč</span>
+                        </button>
+                        <button id="multiPlayerBtn" class="btn mode-btn">
+                            <span class="mode-icon">👥</span>
+                            <span>Dva hráči</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="controls">
+        <div class="controls" id="singlePlayerControls">
             <p><strong>Ovládání:</strong></p>
             <ul>
                 <li>↑ / W - Nahoru</li>
@@ -51,6 +84,28 @@
                 <li>→ / D - Vpravo</li>
                 <li>Mezerník - Pauza</li>
             </ul>
+        </div>
+
+        <div class="controls multiplayer-controls hidden" id="multiPlayerControls">
+            <div class="player-controls">
+                <p><strong>🟢 Hráč 1 (WASD):</strong></p>
+                <ul>
+                    <li>W - Nahoru</li>
+                    <li>S - Dolů</li>
+                    <li>A - Vlevo</li>
+                    <li>D - Vpravo</li>
+                </ul>
+            </div>
+            <div class="player-controls">
+                <p><strong>🔵 Hráč 2 (Šipky):</strong></p>
+                <ul>
+                    <li>↑ - Nahoru</li>
+                    <li>↓ - Dolů</li>
+                    <li>← - Vlevo</li>
+                    <li>→ - Vpravo</li>
+                </ul>
+            </div>
+            <p style="margin-top: 15px;"><strong>Mezerník</strong> - Pauza</p>
         </div>
     </div>
 
